@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自动去重向量数据库测试系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+        }
+        
+        .section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+        
+        .article-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .article-btn {
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+        
+        .article-btn:hover {
+            background: #f0f4ff;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+        
+        .article-btn h3 {
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .article-btn p {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .insert-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .insert-btn:hover {
+            background: #5568d3;
+        }
+        
+        .insert-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .result-panel {
+            background: #f9f9f9;
+            border-radius: 12px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+        
+        .result-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .result-success {
+            border-left-color: #4caf50;
+        }
+        
+        .result-warning {
+            border-left-color: #ff9800;
+        }
+        
+        .result-item h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .result-success h4 {
+            color: #4caf50;
+        }
+        
+        .result-warning h4 {
+            color: #ff9800;
+        }
+        
+        .similar-doc {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border: 1px solid #ffc107;
+        }
+        
+        .similar-doc h5 {
+            color: #856404;
+            margin-bottom: 5px;
+        }
+        
+        .similar-doc .content {
+            color: #555;
+            font-size: 0.9em;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        .doc-list {
+            margin-top: 20px;
+        }
+        
+        .doc-item {
+            background: white;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-left: 3px solid #667eea;
+        }
+        
+        .info-box {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .info-box strong {
+            color: #1976d2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 自动去重向量数据库测试系统</h1>
+            <p>基于相似度检测的智能去重功能</p>
+        </div>
+        
+        <div class="content">
+            <div class="info-box">
+                <strong>相似度阈值:</strong> 0.7<br>
+                <strong>功能:</strong> 插入文章时自动检测是否有相似度超过阈值的文章，如有则显示相似文章全文
+            </div>
+            
+            <div class="section">
+                <h2>📄 选择要插入的文章</h2>
+                <div class="article-selector" id="articleSelector"></div>
+                <button class="insert-btn" id="insertBtn" disabled>插入选中文章</button>
+            </div>
+            
+            <div class="result-panel">
+                <h2>📊 操作结果</h2>
+                <div id="resultArea"></div>
+            </div>
+            
+            <div class="section doc-list">
+                <h2>📚 已插入的文档 (<span id="docCount">0</span>)</h2>
+                <div id="documentList"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let selectedArticle = null;
+        let allArticles = [];
+        
+        // 加载文章列表
+        async function loadArticles() {
+            try {
+                const response = await fetch('http://localhost:5000/articles/list');
+                const data = await response.json();
+                allArticles = data.articles;
+                
+                const selector = document.getElementById('articleSelector');
+                selector.innerHTML = '';
+                
+                allArticles.forEach(article => {
+                    const btn = document.createElement('div');
+                    btn.className = 'article-btn';
+                    btn.innerHTML = `
+                        <h3>${article.title}</h3>
+                        <p>${article.preview}</p>
+                    `;
+                    btn.onclick = () => selectArticle(article);
+                    selector.appendChild(btn);
+                });
+            } catch (error) {
+                console.error('加载文章失败:', error);
+            }
+        }
+        
+        function selectArticle(article) {
+            selectedArticle = article;
+            
+            // 更新按钮状态
+            document.getElementById('insertBtn').disabled = false;
+            
+            // 更新选中状态
+            document.querySelectorAll('.article-btn').forEach(btn => {
+                btn.style.border = '2px solid #e0e0e0';
+            });
+            event.currentTarget.style.border = '3px solid #4caf50';
+        }
+        
+        async function insertArticle() {
+            if (!selectedArticle) return;
+            
+            const resultArea = document.getElementById('resultArea');
+            resultArea.innerHTML = '<p>正在插入文章...</p>';
+            
+            try {
+                const response = await fetch('http://localhost:5000/insert', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        article_key: selectedArticle.key
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayResult(data);
+                    loadDocuments();
+                    selectedArticle = null;
+                    document.getElementById('insertBtn').disabled = true;
+                } else {
+                    resultArea.innerHTML = `<p style="color: red;">插入失败: ${data.error}</p>`;
+                }
+            } catch (error) {
+                resultArea.innerHTML = `<p style="color: red;">连接失败: ${error.message}</p>`;
+            }
+        }
+        
+        function displayResult(data) {
+            const resultArea = document.getElementById('resultArea');
+            
+            if (data.added) {
+                resultArea.innerHTML = `
+                    <div class="result-item result-success">
+                        <h4>✅ 文章已成功插入</h4>
+                        <p><strong>文章:</strong> ${selectedArticle.title}</p>
+                        <p><strong>状态:</strong> 未发现相似文章（相似度 < 0.7）</p>
+                        <p><strong>当前库中共有 ${data.all_documents.length} 篇文档</strong></p>
+                    </div>
+                `;
+            } else {
+                let similarDocsHtml = '';
+                data.similar_documents.forEach((doc, index) => {
+                    similarDocsHtml += `
+                        <div class="similar-doc">
+                            <h5>相似文档 #${index + 1} (相似度: ${doc.similarity.toFixed(4)})</h5>
+                            <p><strong>标题:</strong> ${doc.doc.title}</p>
+                            <div class="content">
+                                <strong>全文内容:</strong><br>
+                                ${doc.doc.content.replace(/\n/g, '<br>')}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                resultArea.innerHTML = `
+                    <div class="result-item result-warning">
+                        <h4>⚠️ 检测到相似文章，未插入</h4>
+                        <p><strong>文章:</strong> ${selectedArticle.title}</p>
+                        <p><strong>相似度阈值:</strong> 0.7</p>
+                        <p><strong>找到 ${data.similar_count} 篇相似文章</strong></p>
+                        ${similarDocsHtml}
+                    </div>
+                `;
+            }
+        }
+        
+        async function loadDocuments() {
+            try {
+                const response = await fetch('http://localhost:5000/documents');
+                const data = await response.json();
+                
+                document.getElementById('docCount').textContent = data.count;
+                
+                const docList = document.getElementById('documentList');
+                if (data.documents.length === 0) {
+                    docList.innerHTML = '<p style="color: #999;">暂无文档</p>';
+                } else {
+                    docList.innerHTML = data.documents.map(doc => `
+                        <div class="doc-item">
+                            <h4>${doc.title}</h4>
+                            <p>ID: ${doc.id} | 字数: ${doc.word_count} | 插入时间: ${new Date(doc.timestamp).toLocaleString()}</p>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('加载文档失败:', error);
+            }
+        }
+        
+        document.getElementById('insertBtn').addEventListener('click', insertArticle);
+        
+        // 页面加载时
+        window.onload = function() {
+            loadArticles();
+            loadDocuments();
+        };
+    </script>
+</body>
+</html>
+

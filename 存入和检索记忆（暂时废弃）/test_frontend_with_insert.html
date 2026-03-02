@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>向量数据库 - 智能文章检索系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .section {
+            background: #f9f9f9;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            color: #555;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .form-group textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .sample-articles {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .sample-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .sample-card:hover {
+            border-color: #667eea;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+        
+        .sample-card h4 {
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .sample-card p {
+            color: #666;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+        
+        .result-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-top: 30px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .result-item {
+            background: #f5f5f5;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .similar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .similarity-badge {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        
+        .similar-content {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.6;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .no-similar {
+            color: #28a745;
+            font-weight: 600;
+        }
+        
+        .threshold-slider {
+            margin: 15px 0;
+        }
+        
+        .threshold-value {
+            color: #667eea;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 向量数据库 - 智能文章检索系统</h1>
+            <p>自动检测相似文章，避免重复内容</p>
+        </div>
+        
+        <div class="content">
+            <div class="section">
+                <h2>📝 插入新文章</h2>
+                <div class="form-group">
+                    <label>文章标题 *</label>
+                    <input type="text" id="article-title" placeholder="请输入文章标题">
+                </div>
+                <div class="form-group">
+                    <label>文章内容 *</label>
+                    <textarea id="article-content" placeholder="请输入文章内容"></textarea>
+                </div>
+                <div class="form-group threshold-slider">
+                    <label>相似度阈值: <span class="threshold-value" id="threshold-value">0.70</span></label>
+                    <input type="range" id="threshold" min="0.1" max="1.0" step="0.05" value="0.7">
+                </div>
+                <button class="btn" onclick="insertArticle()">插入文章</button>
+                <button class="btn btn-secondary" onclick="clearAll()" style="margin-left: 10px;">清空数据库</button>
+            </div>
+            
+            <div class="section">
+                <h2>📚 示例文章（点击使用）</h2>
+                <div class="sample-articles" id="sample-articles"></div>
+            </div>
+            
+            <div class="section">
+                <h2>📊 插入结果</h2>
+                <div class="result-panel" id="result-panel">
+                    <p style="color: #999; text-align: center;">等待插入文章...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 加载示例文章
+        async function loadSampleArticles() {
+            try {
+                const response = await fetch('http://localhost:5000/get-sample-articles');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const container = document.getElementById('sample-articles');
+                    container.innerHTML = '';
+                    
+                    data.articles.forEach(article => {
+                        const card = document.createElement('div');
+                        card.className = 'sample-card';
+                        card.onclick = () => useSampleArticle(article);
+                        card.innerHTML = `
+                            <h4>${article.title}</h4>
+                            <p>${article.content.substring(0, 100)}...</p>
+                        `;
+                        container.appendChild(card);
+                    });
+                }
+            } catch (error) {
+                console.error('加载示例文章失败:', error);
+            }
+        }
+        
+        // 使用示例文章
+        function useSampleArticle(article) {
+            document.getElementById('article-title').value = article.title;
+            document.getElementById('article-content').value = article.content;
+            document.getElementById('article-content').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        
+        // 插入文章
+        async function insertArticle() {
+            const title = document.getElementById('article-title').value.trim();
+            const content = document.getElementById('article-content').value.trim();
+            const threshold = parseFloat(document.getElementById('threshold').value);
+            
+            if (!title || !content) {
+                alert('请输入文章标题和内容！');
+                return;
+            }
+            
+            const resultPanel = document.getElementById('result-panel');
+            resultPanel.innerHTML = '<p style="color: #667eea;">正在插入文章...</p>';
+            
+            try {
+                const response = await fetch('http://localhost:5000/insert-article', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        title: title,
+                        content: content,
+                        similarity_threshold: threshold
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayResult(data);
+                } else {
+                    resultPanel.innerHTML = `<p style="color: red;">插入失败: ${data.error}</p>`;
+                }
+            } catch (error) {
+                resultPanel.innerHTML = `<p style="color: red;">连接失败: ${error.message}</p>`;
+            }
+        }
+        
+        // 显示结果
+        function displayResult(data) {
+            const resultPanel = document.getElementById('result-panel');
+            
+            let html = `
+                <div class="result-item">
+                    <h3>✅ 文章插入成功</h3>
+                    <p><strong>文档ID:</strong> ${data.document_id}</p>
+                    <p><strong>标题:</strong> ${data.inserted_document.title}</p>
+                    <p><strong>字数:</strong> ${data.inserted_document.word_count} 字</p>
+                    <p><strong>消息:</strong> ${data.message}</p>
+                </div>
+            `;
+            
+            if (data.similar_documents && data.similar_documents.length > 0) {
+                html += '<h3 style="margin-top: 20px; color: #f44336;">⚠️ 发现相似文章</h3>';
+                
+                data.similar_documents.forEach((item, index) => {
+                    const sim = (item.similarity * 100).toFixed(1);
+                    html += `
+                        <div class="result-item" style="border-left-color: #f44336;">
+                            <div class="similar-header">
+                                <h4>相似文章 ${index + 1}: ${item.document.title}</h4>
+                                <span class="similarity-badge">相似度: ${sim}%</span>
+                            </div>
+                            <p><strong>文档ID:</strong> ${item.document.id}</p>
+                            <p><strong>字数:</strong> ${item.document.word_count} 字</p>
+                            <div class="similar-content">${item.document.content}</div>
+                        </div>
+                    `;
+                });
+            } else {
+                html += '<div class="result-item"><p class="no-similar">✅ 未发现相似度过高的文章</p></div>';
+            }
+            
+            resultPanel.innerHTML = html;
+        }
+        
+        // 清空数据库
+        async function clearAll() {
+            if (confirm('确定要清空所有文章吗？此操作不可恢复！')) {
+                try {
+                    const response = await fetch('http://localhost:5000/clear-database', {
+                        method: 'POST'
+                    });
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        alert('数据库已清空');
+                        document.getElementById('result-panel').innerHTML = '<p style="color: #999; text-align: center;">等待插入文章...</p>';
+                    }
+                } catch (error) {
+                    alert('清空失败: ' + error.message);
+                }
+            }
+        }
+        
+        // 更新阈值显示
+        document.getElementById('threshold').addEventListener('input', function(e) {
+            document.getElementById('threshold-value').textContent = parseFloat(e.target.value).toFixed(2);
+        });
+        
+        // 页面加载时加载示例文章
+        window.onload = function() {
+            loadSampleArticles();
+        };
+    </script>
+</body>
+</html>
+

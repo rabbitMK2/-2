@@ -1,0 +1,4 @@
+   # 停止当前服务（Ctrl+C）
+   # 重新启动
+   cd BiliNote-original
+   python main.py

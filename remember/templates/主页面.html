@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主页面 - AI长期存储系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: #f5f6fa; }
+        .nav-tabs-custom .nav-link.active { background: #fff; border-bottom: 3px solid #0d6efd; }
+        .memory-card { border: 1px solid #e9ecef; border-radius: 10px; padding: 15px; background: #fff; margin-bottom: 12px; }
+        .keyword-tag { display: inline-block; background-color: #e9ecef; color: #495057; padding: 2px 8px; margin: 2px; border-radius: 15px; font-size: 0.8em; }
+        .url-badge { display: inline-block; padding: 2px 8px; font-size: 0.75rem; border-radius: 12px; background: #eef2ff; color: #334155; }
+        .small-muted { color: #6c757d; font-size: 0.85rem; }
+        .form-hint { font-size: 0.85rem; color: #6c757d; }
+        .dropdown-url { max-height: 260px; overflow-y: auto; }
+    </style>
+    <script>
+        function splitUrlsByHttps(text) {
+            text = (text || '').trim();
+            if (!text) return [];
+            const parts = text.split('https://');
+            const urls = [];
+            for (let i = 1; i < parts.length; i++) {
+                const p = parts[i];
+                const stopChars = ['\n','\r',' ','\t','，',',','；',';'];
+                let end = p.length;
+                for (const ch of stopChars) {
+                    const idx = p.indexOf(ch);
+                    if (idx !== -1) end = Math.min(end, idx);
+                }
+                const url = 'https://' + p.slice(0, end).trim();
+                if (url) urls.push(url);
+            }
+            const seen = new Set();
+            const uniq = [];
+            for (const u of urls) { if (!seen.has(u)) { seen.add(u); uniq.push(u); } }
+            return uniq;
+        }
+
+        async function postJson(url, body) {
+            const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body||{}) });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data && data.error ? data.error : ('HTTP ' + res.status));
+            return data;
+        }
+
+        function renderUrlDropdown(urls, idPrefix) {
+            if (!urls || urls.length === 0) return '';
+            const menu = urls.map(u => `<li><a class="dropdown-item" href="${u}" target="_blank">${u}</a></li>`).join('');
+            const dropdownId = `${idPrefix}-urls`;
+            return `
+                <div class="btn-group">
+                    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        图片URL（${urls.length}）
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end dropdown-url">${menu}</ul>
+                </div>
+            `;
+        }
+
+        function renderMemoryCard(m) {
+            const urlsHtml = renderUrlDropdown(m.image_urls||[], `m-${m.id}`);
+            const kws = (m.keywords||[]).map(k=>`<span class="keyword-tag">${k}</span>`).join('');
+            const created = m.created_at ? new Date(m.created_at).toLocaleString() : '';
+            return `
+                <div class="memory-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge ${m.is_long_term ? 'bg-success' : 'bg-warning text-dark'}">${m.is_long_term ? '长期' : '临时'}</span>
+                            <span class="ms-2 small-muted">ID: <code>${m.id}</code></span>
+                            ${created ? `<span class="ms-2 small-muted">${created}</span>` : ''}
+                        </div>
+                        <div class="d-flex gap-2">
+                            ${urlsHtml}
+                            <button class="btn btn-sm btn-outline-danger" onclick="onDeleteMemory('${m.id}')"><i class="fas fa-trash"></i> 删除</button>
+                        </div>
+                    </div>
+                    <div class="mt-2">${m.content || ''}</div>
+                    <div class="mt-2">${kws}</div>
+                </div>
+            `;
+        }
+
+        async function onIngestChatlog() {
+            const chat = document.getElementById('chatLogInput').value.trim();
+            const urlsText = document.getElementById('imageUrlsInput').value;
+            const btn = document.getElementById('ingestBtn');
+            if (!chat) { showToast('请粘贴聊天记录', 'danger'); return; }
+            btn.disabled = true;
+            try {
+                const result = await postJson('/api/ingest_chatlog', { chat_log: chat, image_urls_text: urlsText || '' });
+                showToast('已提交并存储：' + (result.memory_id || ''), 'success');
+                // 显示结果卡片
+                const container = document.getElementById('ingestResult');
+                container.innerHTML = renderMemoryCard({
+                    id: result.memory_id,
+                    content: result.summary,
+                    keywords: result.keywords,
+                    image_urls: result.image_urls,
+                    is_long_term: result.is_long_term,
+                    created_at: new Date().toISOString()
+                });
+            } catch (e) {
+                showToast('提交失败：' + e.message, 'danger');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function onSearchByIds() {
+            const raw = document.getElementById('searchIds').value || '';
+            const ids = raw.replaceAll('、', ',').replaceAll('，', ',').split(',').map(s=>s.trim()).filter(Boolean);
+            if (ids.length === 0) { showToast('请输入要查询的ID（可多条）', 'warning'); return; }
+            const btn = document.getElementById('idSearchBtn');
+            btn.disabled = true;
+            try {
+                const data = await postJson('/api/memories_by_ids', { ids: ids });
+                const list = data.results || [];
+                const html = list.map(renderMemoryCard).join('') || '<div class="text-muted">无匹配结果</div>';
+                document.getElementById('idSearchResults').innerHTML = html;
+                showToast('找到 ' + (data.count||0) + ' 条记录', 'success');
+            } catch (e) {
+                showToast('查询失败：' + e.message, 'danger');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function onDeleteMemory(id) {
+            if (!confirm('确认删除该信息？此操作不可恢复')) return;
+            try {
+                await postJson('/api/memory/delete', { id });
+                // 从两处结果中移除卡片
+                for (const containerId of ['ingestResult','idSearchResults']) {
+                    const el = document.getElementById(containerId);
+                    if (!el) continue;
+                    // 简单刷新：重新过滤掉包含该ID的卡片
+                    const temp = document.createElement('div');
+                    temp.innerHTML = el.innerHTML;
+                    const codes = temp.querySelectorAll('code');
+                    let has = false;
+                    codes.forEach(c=>{ if (c.textContent === id) has = true; });
+                    if (has) el.innerHTML = Array.from(temp.children).filter(card => !card.innerHTML.includes(id)).map(c=>c.outerHTML).join('');
+                }
+                showToast('已删除并同步更新目录', 'success');
+            } catch (e) {
+                showToast('删除失败：' + e.message, 'danger');
+            }
+        }
+
+        function showToast(msg, type) {
+            const toastEl = document.getElementById('liveToast');
+            const msgEl = document.getElementById('toastMsg');
+            msgEl.textContent = msg;
+            toastEl.className = 'toast align-items-center text-white bg-' + (type || 'primary');
+            const t = new bootstrap.Toast(toastEl);
+            t.show();
+        }
+    </script>
+</head>
+<body>
+    <div class="container py-3">
+        <div class="mb-3">
+            <h3 class="mb-0"><i class="fas fa-layer-group me-2"></i>主页面</h3>
+            <div class="small-muted">改造：日志直投、图片URL批量粘贴、按ID多选检索、目录同步删除</div>
+        </div>
+
+        <ul class="nav nav-tabs nav-tabs-custom" id="mainTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="ingest-tab" data-bs-toggle="tab" data-bs-target="#ingest" type="button" role="tab">提交聊天记录</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="searchid-tab" data-bs-toggle="tab" data-bs-target="#searchid" type="button" role="tab">按ID搜索</button>
+            </li>
+        </ul>
+
+        <div class="tab-content p-3 bg-white border border-top-0 rounded-bottom" id="mainTabsContent">
+            <div class="tab-pane fade show active" id="ingest" role="tabpanel">
+                <div class="mb-3">
+                    <label class="form-label">聊天记录</label>
+                    <textarea id="chatLogInput" class="form-control" rows="8" placeholder="在此粘贴完整聊天记录..."></textarea>
+                    <div class="form-hint mt-1">系统将对整段聊天记录进行总结、提取关键词并存储</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">图片URL集合</label>
+                    <textarea id="imageUrlsInput" class="form-control" rows="4" placeholder="将聊天记录中的所有图片URL粘贴到这里（系统按 https:// 自动切分）"></textarea>
+                    <div class="form-hint mt-1">每个 URL 均以 https:// 开头，系统会自动拆分并全部纳入此条信息关联的图片URL集合中</div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button id="ingestBtn" class="btn btn-primary" onclick="onIngestChatlog()"><i class="fas fa-file-import me-1"></i>提交并存储</button>
+                    <button class="btn btn-outline-secondary" onclick="document.getElementById('chatLogInput').value='';document.getElementById('imageUrlsInput').value='';">清空</button>
+                </div>
+                <div class="mt-3" id="ingestResult"></div>
+            </div>
+
+            <div class="tab-pane fade" id="searchid" role="tabpanel">
+                <div class="input-group mb-2">
+                    <input id="searchIds" type="text" class="form-control" placeholder="输入一个或多个ID，使用逗号或中文逗号分隔">
+                    <button id="idSearchBtn" class="btn btn-outline-primary" onclick="onSearchByIds()"><i class="fas fa-search me-1"></i>搜索</button>
+                </div>
+                <div class="form-hint mb-3">支持中英文逗号分隔多个ID，例如：id1,id2 或 id1，id2</div>
+                <div id="idSearchResults"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+        <div id="liveToast" class="toast align-items-center text-white bg-primary" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="toastMsg">操作提示</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

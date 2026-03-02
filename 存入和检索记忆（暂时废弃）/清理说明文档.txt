@@ -1,0 +1,32 @@
+需要保留的核心文件：
+- test_frontend_autodedup.html (前端界面)
+- test_server_autodedup.py (后端服务器)
+- 自动去重测试系统.py (核心数据库系统)
+- 启动自动去重测试.bat (启动脚本)
+- README.md (项目说明)
+
+可以删除的说明文档：
+- 快速开始.txt
+- 完整使用指南.txt
+- 真实文档测试说明.txt
+- 无需Docker测试说明.txt
+- 解决网络问题.txt
+- Docker数据迁移指南.txt
+- 重要提示.txt
+- 网络问题终极解决方案.txt
+- 解决网络问题.txt
+- 配置Docker镜像源.bat
+- 检查网络.bat
+- 使用官方源下载.bat
+- 使用官方源启动.bat
+- 重试启动.bat
+- 手动下载镜像.bat
+- 离线镜像包说明.txt
+- 推荐解决方案.txt
+- 启动-无需Docker.bat
+- 最终解决方案.txt
+- 红军使用说明.txt
+- 修复说明.txt
+- 数据存储说明.txt
+- README_TEST.md电影
+

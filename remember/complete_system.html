@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI长期存储系统 - 完整版</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+        }
+        .header p {
+            margin: 10px 0 0 0;
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        .nav-tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .nav-tab {
+            flex: 1;
+            padding: 15px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        .nav-tab.active {
+            background: white;
+            border-bottom: 3px solid #007bff;
+            color: #007bff;
+        }
+        .nav-tab:hover {
+            background: #e9ecef;
+        }
+        .tab-content {
+            display: none;
+            padding: 30px;
+            min-height: 600px;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .chat-container {
+            height: 500px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            margin-bottom: 20px;
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 85%;
+        }
+        .user-message {
+            background: #007bff;
+            color: white;
+            margin-left: auto;
+        }
+        .ai-message {
+            background: white;
+            border: 1px solid #dee2e6;
+        }
+        .input-area {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: flex-end;
+        }
+        .message-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            resize: vertical;
+            min-height: 50px;
+        }
+        .message-input:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        .image-upload {
+            position: relative;
+            display: inline-block;
+        }
+        .image-upload input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .image-upload-btn {
+            padding: 15px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .image-upload-btn:hover {
+            background: #218838;
+        }
+        .image-preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .image-preview img {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .session-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .session-item {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .session-item:hover {
+            background: #f8f9fa;
+            border-color: #007bff;
+        }
+        .session-item.selected {
+            background: #e3f2fd;
+            border-color: #007bff;
+        }
+        .session-meta {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        .session-summary {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .session-keywords {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        .keyword-tag {
+            display: inline-block;
+            background: #e9ecef;
+            color: #495057;
+            padding: 2px 8px;
+            margin: 2px;
+            border-radius: 15px;
+            font-size: 0.8em;
+        }
+        .keyword-tag.selected {
+            background: #007bff;
+            color: white;
+        }
+        .search-area {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .search-results {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .search-result-item {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        .search-result-meta {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        .relevance-score {
+            background: #28a745;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.8em;
+        }
+        .stats {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #dc3545;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #28a745;
+        }
+        .api-config {
+            background: #e9ecef;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .api-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            margin: 5px 0;
+        }
+        .storage-type {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+        .storage-long-term {
+            background: #d4edda;
+            color: #155724;
+        }
+        .storage-temp {
+            background: #fff3cd;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧠 AI长期存储系统 - 完整版</h1>
+            <p>智能记忆管理，图数据库存储，真实AI对话</p>
+        </div>
+        
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('chat')">💬 对话</button>
+            <button class="nav-tab" onclick="switchTab('sessions')">📚 会话管理</button>
+            <button class="nav-tab" onclick="switchTab('search')">🔍 搜索</button>
+            <button class="nav-tab" onclick="switchTab('stats')">📊 统计</button>
+        </div>
+        
+        <!-- 对话标签页 -->
+        <div id="chat-tab" class="tab-content active">
+            <div class="api-config">
+                <h4>🔧 API配置</h4>
+                <p>请输入您的DeepSeek API密钥以启用真实AI对话：</p>
+                <input type="password" class="api-input" id="apiKeyInput" placeholder="输入DeepSeek API密钥">
+                <button class="btn btn-primary" onclick="setApiKey()">设置API密钥</button>
+                <div id="apiStatus" style="margin-top: 10px;"></div>
+            </div>
+            
+            <div class="chat-container" id="chatContainer">
+                <div class="message ai-message">
+                    <strong>🤖 AI:</strong> 欢迎使用AI长期存储系统！请先设置API密钥以启用真实AI对话。
+                </div>
+            </div>
+            
+            <div class="input-area">
+                <textarea 
+                    class="message-input" 
+                    id="messageInput" 
+                    placeholder="输入您的消息..." 
+                    rows="2"
+                    onkeypress="handleKeyPress(event)"
+                ></textarea>
+                <div class="image-upload">
+                    <input type="file" id="imageInput" accept="image/*" multiple onchange="handleImageUpload(event)">
+                    <button class="image-upload-btn">📷 上传图片</button>
+                </div>
+                <button class="btn btn-primary" onclick="sendMessage()" id="sendBtn">发送</button>
+            </div>
+            
+            <div class="image-preview" id="imagePreview"></div>
+            
+            <div class="controls">
+                <button class="btn btn-success" onclick="startNewSession()" id="newSessionBtn">🆕 新会话</button>
+                <button class="btn btn-warning" onclick="clearChat()" id="clearBtn">🗑️ 清空对话</button>
+            </div>
+            
+            <div class="loading" id="loadingIndicator">
+                <div>🤖 AI正在思考中...</div>
+            </div>
+        </div>
+        
+        <!-- 会话管理标签页 -->
+        <div id="sessions-tab" class="tab-content">
+            <h3>📚 会话管理</h3>
+            <div class="controls">
+                <button class="btn btn-info" onclick="loadSessions()">🔄 刷新</button>
+                <button class="btn btn-danger" onclick="clearAllSessions()">🗑️ 清空所有会话</button>
+            </div>
+            
+            <div class="session-list" id="sessionList">
+                <p>暂无会话记录</p>
+            </div>
+        </div>
+        
+        <!-- 搜索标签页 -->
+        <div id="search-tab" class="tab-content">
+            <h3>🔍 智能搜索</h3>
+            <div class="search-area">
+                <h4>选择关键词进行搜索：</h4>
+                <div id="selectedKeywords" style="margin: 10px 0;">
+                    <p>请从会话管理中选择关键词</p>
+                </div>
+                <button class="btn btn-primary" onclick="performSearch()" id="searchBtn" disabled>🔍 搜索记录</button>
+            </div>
+            
+            <div class="search-results" id="searchResults">
+                <p>请先选择关键词进行搜索</p>
+            </div>
+        </div>
+        
+        <!-- 统计标签页 -->
+        <div id="stats-tab" class="tab-content">
+            <h3>📊 系统统计</h3>
+            <div class="stats" id="systemStats">
+                <h4>存储统计</h4>
+                <p>长期记忆: <strong id="longTermCount">0</strong> 条</p>
+                <p>临时记忆: <strong id="tempCount">0</strong> 条</p>
+                <p>总关键词: <strong id="totalKeywords">0</strong> 个</p>
+                <p>总会话数: <strong id="totalSessions">0</strong> 个</p>
+            </div>
+            
+            <div class="stats">
+                <h4>当前会话</h4>
+                <p>当前消息: <strong id="currentSession">0</strong> 条</p>
+                <p>已选关键词: <strong id="selectedKeywordsCount">0</strong> 个</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 配置
+        const CONFIG = {
+            apiUrl: 'https://api.deepseek.com/v1/chat/completions',
+            longTermMemoryTag: '长期记忆'
+        };
+
+        // 全局数据
+        let currentSession = [];
+        let allSessions = [];
+        let selectedKeywords = [];
+        let memoryCounts = {
+            longTerm: 0,
+            temp: 0,
+            keywords: 0
+        };
+        let apiKey = '';
+
+        // 标签页切换
+        function switchTab(tabName) {
+            // 隐藏所有标签页
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // 显示选中的标签页
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+            
+            // 根据标签页执行相应操作
+            if (tabName === 'sessions') {
+                loadSessions();
+            } else if (tabName === 'search') {
+                updateSearchArea();
+            } else if (tabName === 'stats') {
+                updateStats();
+            }
+        }
+
+        // 设置API密钥
+        function setApiKey() {
+            const apiKeyInput = document.getElementById('apiKeyInput');
+            const apiStatus = document.getElementById('apiStatus');
+            
+            apiKey = apiKeyInput.value.trim();
+            
+            if (apiKey) {
+                apiStatus.innerHTML = '<div class="success">✅ API密钥已设置，可以开始真实AI对话！</div>';
+                addMessage('API密钥已设置，现在可以与真实AI对话了！', 'ai', true);
+            } else {
+                apiStatus.innerHTML = '<div class="error">❌ 请输入有效的API密钥</div>';
+            }
+        }
+
+        // 添加消息到聊天容器
+        function addMessage(content, type, isSystem = false) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}-message`;
+            
+            if (isSystem) {
+                messageDiv.innerHTML = `<strong>🔧 系统:</strong> ${content}`;
+            } else if (type === 'ai') {
+                messageDiv.innerHTML = `<strong>🤖 AI:</strong> ${content}`;
+            } else {
+                messageDiv.innerHTML = `<strong>👤 用户:</strong> ${content}`;
+            }
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // 显示加载状态
+        function showLoading(show) {
+            const loading = document.getElementById('loadingIndicator');
+            const sendBtn = document.getElementById('sendBtn');
+            loading.style.display = show ? 'block' : 'none';
+            sendBtn.disabled = show;
+        }
+
+        // 处理回车键
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // 处理图片上传
+        function handleImageUpload(event) {
+            const files = Array.from(event.target.files);
+            const imagePreview = document.getElementById('imagePreview');
+            
+            files.forEach(file => {
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        img.style.width = '100px';
+                        img.style.height = '100px';
+                        img.style.objectFit = 'cover';
+                        img.style.borderRadius = '8px';
+                        img.style.margin = '5px';
+                        img.style.border = '2px solid #e9ecef';
+                        imagePreview.appendChild(img);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        // 发送消息
+        async function sendMessage() {
+            const messageInput = document.getElementById('messageInput');
+            const message = messageInput.value.trim();
+            const imageFiles = document.getElementById('imageInput').files;
+            
+            if (!message && imageFiles.length === 0) {
+                showMessage('请输入消息或上传图片', 'error');
+                return;
+            }
+
+            // 添加用户消息
+            let userMessage = message;
+            if (imageFiles.length > 0) {
+                userMessage += ` [包含${imageFiles.length}张图片]`;
+            }
+            addMessage(userMessage, 'user');
+            currentSession.push({ role: 'user', content: userMessage });
+            
+            // 清空输入框
+            messageInput.value = '';
+            document.getElementById('imageInput').value = '';
+            document.getElementById('imagePreview').innerHTML = '';
+            
+            // 显示加载状态
+            showLoading(true);
+
+            try {
+                let response;
+                
+                if (apiKey) {
+                    // 真实AI对话
+                    response = await callDeepSeekAPI(message);
+                } else {
+                    // 模拟回复
+                    response = await simulateAIResponse(message);
+                }
+                
+                if (response.success) {
+                    // 添加AI回复
+                    addMessage(response.ai_reply, 'ai');
+                    currentSession.push({ role: 'assistant', content: response.ai_reply });
+                    
+                    // 更新统计
+                    updateStats();
+                } else {
+                    addMessage(`错误: ${response.error}`, 'ai', true);
+                }
+            } catch (error) {
+                addMessage(`网络错误: ${error.message}`, 'ai', true);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // 调用DeepSeek API
+        async function callDeepSeekAPI(message) {
+            const messages = [
+                {
+                    role: "system",
+                    content: "你是一个智能助手，负责与用户对话并帮助管理记忆。请自然、友好地回应用户，并提供有用的信息和建议。"
+                },
+                ...currentSession.slice(-10), // 保留最近10条对话
+                {
+                    role: "user",
+                    content: message
+                }
+            ];
+
+            const response = await fetch(CONFIG.apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: "deepseek-chat",
+                    messages: messages,
+                    temperature: 0.7,
+                    max_tokens: 2000
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`API调用失败: ${response.status}`);
+            }
+
+            const data = await response.json();
+            const ai_reply = data.choices[0].message.content;
+
+            return {
+                success: true,
+                ai_reply: ai_reply
+            };
+        }
+
+        // 模拟AI回复
+        async function simulateAIResponse(message) {
+            await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
+            
+            const responses = [
+                "我理解您的意思。这是一个很有趣的话题，让我来帮您分析一下。",
+                "您提到的内容很重要，我会记住这些信息。",
+                "基于您提供的信息，我建议您可以考虑以下几个方面...",
+                "这是一个很好的问题，让我为您详细解答。",
+                "我明白您的需求，这确实需要仔细考虑。"
+            ];
+            
+            const ai_reply = responses[Math.floor(Math.random() * responses.length)];
+            
+            return {
+                success: true,
+                ai_reply: ai_reply
+            };
+        }
+
+        // 开始新会话
+        async function startNewSession() {
+            if (currentSession.length === 0) {
+                showMessage('当前没有会话内容', 'error');
+                return;
+            }
+
+            showLoading(true);
+            addMessage('正在总结当前会话...', 'ai', true);
+
+            try {
+                let summary;
+                
+                if (apiKey) {
+                    // 真实AI总结
+                    summary = await summarizeSessionWithAI();
+                } else {
+                    // 模拟总结
+                    summary = await simulateSessionSummary();
+                }
+                
+                if (summary.success) {
+                    // 保存会话
+                    const sessionData = {
+                        id: Date.now(),
+                        timestamp: new Date().toISOString(),
+                        messages: [...currentSession],
+                        summary: summary.summary,
+                        keywords: summary.keywords,
+                        isLongTerm: summary.isLongTerm,
+                        imageUrls: [] // 这里可以添加图片URL
+                    };
+                    
+                    allSessions.push(sessionData);
+                    saveSessionsToLocal();
+                    
+                    // 显示总结
+                    displaySessionSummary(summary);
+                    
+                    // 清空当前会话
+                    currentSession = [];
+                    document.getElementById('chatContainer').innerHTML = `
+                        <div class="message ai-message">
+                            <strong>🤖 AI:</strong> 新会话已开始！之前的对话已总结并保存。
+                        </div>
+                    `;
+                    
+                    // 更新统计
+                    if (summary.isLongTerm) {
+                        memoryCounts.longTerm++;
+                    } else {
+                        memoryCounts.temp++;
+                    }
+                    memoryCounts.keywords += summary.keywords.length;
+                    updateStats();
+                } else {
+                    addMessage(`总结失败: ${summary.error}`, 'ai', true);
+                }
+            } catch (error) {
+                addMessage(`总结错误: ${error.message}`, 'ai', true);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // 真实AI总结会话
+        async function summarizeSessionWithAI() {
+            const sessionText = currentSession.map(msg => 
+                `${msg.role === 'user' ? '用户' : 'AI'}: ${msg.content}`
+            ).join('\n\n');
+
+            const prompt = `请对以下对话进行总结并提取关键词：
+
+${sessionText}
+
+请按以下格式回复：
+总结：[对话的详细总结，包括主要话题和重要信息]
+关键词：[用逗号分隔的关键词列表，至少5个关键词]
+是否需要长期记忆：[是/否，请根据内容的重要性判断]
+
+注意：如果对话包含学习内容、重要事件、技术知识、个人重要信息等，应该标记为"是"；如果是日常闲聊、临时信息等，应该标记为"否"。`;
+
+            const response = await fetch(CONFIG.apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: "deepseek-chat",
+                    messages: [
+                        {
+                            role: "system",
+                            content: "你是一个专业的对话总结助手，擅长提取关键信息和判断内容重要性。"
+                        },
+                        {
+                            role: "user",
+                            content: prompt
+                        }
+                    ],
+                    temperature: 0.3,
+                    max_tokens: 1000
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`总结API调用失败: ${response.status}`);
+            }
+
+            const data = await response.json();
+            const content = data.choices[0].message.content;
+
+            // 解析回复
+            const lines = content.split('\n');
+            let summary = '';
+            let keywords = [];
+            let isLongTerm = false;
+
+            for (const line of lines) {
+                if (line.startsWith('总结：')) {
+                    summary = line.substring(3).trim();
+                } else if (line.startsWith('关键词：')) {
+                    keywords = line.substring(4).split(',').map(k => k.trim()).filter(k => k);
+                } else if (line.startsWith('是否需要长期记忆：')) {
+                    isLongTerm = line.includes('是');
+                }
+            }
+
+            // 如果没有解析到，使用默认值
+            if (!summary) {
+                summary = content.substring(0, 200) + '...';
+            }
+            if (keywords.length === 0) {
+                keywords = ['对话', '总结'];
+            }
+
+            return {
+                success: true,
+                summary: summary,
+                keywords: keywords,
+                isLongTerm: isLongTerm
+            };
+        }
+
+        // 模拟会话总结
+        async function simulateSessionSummary() {
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            const summaries = [
+                "用户与AI进行了关于技术学习的对话，讨论了Python编程、Flask框架等开发技术。",
+                "对话涉及项目开发和技术研究，包含了对AI系统和图数据库的深入讨论。",
+                "用户分享了学习经历和技术见解，AI提供了相关的建议和指导。"
+            ];
+            
+            const keywords = [
+                ['Python', '编程', 'Flask', '学习', '技术'],
+                ['AI', '系统', '开发', '数据库', '项目'],
+                ['学习', '技术', '对话', '交流', '知识']
+            ];
+            
+            const randomIndex = Math.floor(Math.random() * summaries.length);
+            
+            return {
+                success: true,
+                summary: summaries[randomIndex],
+                keywords: keywords[randomIndex],
+                isLongTerm: Math.random() > 0.5
+            };
+        }
+
+        // 显示会话总结
+        function displaySessionSummary(summary) {
+            addMessage(`会话总结: ${summary.summary}`, 'ai', true);
+            addMessage(`关键词: ${summary.keywords.join(', ')}`, 'ai', true);
+            addMessage(`存储类型: ${summary.isLongTerm ? '长期记忆' : '临时记忆'}`, 'ai', true);
+        }
+
+        // 加载会话列表
+        function loadSessions() {
+            const sessionList = document.getElementById('sessionList');
+            loadSessionsFromLocal();
+            
+            if (allSessions.length === 0) {
+                sessionList.innerHTML = '<p>暂无会话记录</p>';
+                return;
+            }
+            
+            sessionList.innerHTML = allSessions.map(session => `
+                <div class="session-item" onclick="selectSession(${session.id})">
+                    <div class="session-meta">
+                        <span class="storage-type ${session.isLongTerm ? 'storage-long-term' : 'storage-temp'}">
+                            ${session.isLongTerm ? '长期记忆' : '临时记忆'}
+                        </span>
+                        <span>${new Date(session.timestamp).toLocaleString()}</span>
+                    </div>
+                    <div class="session-summary">${session.summary}</div>
+                    <div class="session-keywords">
+                        ${session.keywords.map(keyword => 
+                            `<span class="keyword-tag" onclick="toggleKeyword('${keyword}', event)">${keyword}</span>`
+                        ).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 选择会话
+        function selectSession(sessionId) {
+            // 移除其他选中状态
+            document.querySelectorAll('.session-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            // 添加选中状态
+            event.currentTarget.classList.add('selected');
+        }
+
+        // 切换关键词选择
+        function toggleKeyword(keyword, event) {
+            event.stopPropagation();
+            
+            const keywordElement = event.target;
+            
+            if (selectedKeywords.includes(keyword)) {
+                selectedKeywords = selectedKeywords.filter(k => k !== keyword);
+                keywordElement.classList.remove('selected');
+            } else {
+                selectedKeywords.push(keyword);
+                keywordElement.classList.add('selected');
+            }
+            
+            updateSearchArea();
+        }
+
+        // 更新搜索区域
+        function updateSearchArea() {
+            const selectedKeywordsDiv = document.getElementById('selectedKeywords');
+            const searchBtn = document.getElementById('searchBtn');
+            
+            if (selectedKeywords.length === 0) {
+                selectedKeywordsDiv.innerHTML = '<p>请从会话管理中选择关键词</p>';
+                searchBtn.disabled = true;
+            } else {
+                selectedKeywordsDiv.innerHTML = `
+                    <p>已选择关键词: ${selectedKeywords.map(k => `<span class="keyword-tag">${k}</span>`).join('')}</p>
+                `;
+                searchBtn.disabled = false;
+            }
+            
+            updateStats();
+        }
+
+        // 执行搜索
+        function performSearch() {
+            if (selectedKeywords.length === 0) {
+                showMessage('请先选择关键词', 'error');
+                return;
+            }
+            
+            const searchResults = document.getElementById('searchResults');
+            const results = searchMemories(selectedKeywords);
+            
+            if (results.length === 0) {
+                searchResults.innerHTML = '<p>没有找到相关记忆</p>';
+                return;
+            }
+            
+            searchResults.innerHTML = results.map(result => `
+                <div class="search-result-item">
+                    <div class="search-result-meta">
+                        <span class="relevance-score">相关性: ${result.relevanceScore}</span>
+                        <span class="storage-type ${result.isLongTerm ? 'storage-long-term' : 'storage-temp'}">
+                            ${result.isLongTerm ? '长期记忆' : '临时记忆'}
+                        </span>
+                        <span>${new Date(result.timestamp).toLocaleString()}</span>
+                    </div>
+                    <div class="session-summary">${result.summary}</div>
+                    <div class="session-keywords">
+                        ${result.keywords.map(keyword => `<span class="keyword-tag">${keyword}</span>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 搜索记忆
+        function searchMemories(keywords) {
+            const results = [];
+            
+            allSessions.forEach(session => {
+                const commonKeywords = session.keywords.filter(keyword => 
+                    keywords.some(searchKeyword => 
+                        keyword.toLowerCase().includes(searchKeyword.toLowerCase()) ||
+                        searchKeyword.toLowerCase().includes(keyword.toLowerCase())
+                    )
+                );
+                
+                if (commonKeywords.length > 0) {
+                    const relevanceScore = commonKeywords.length;
+                    results.push({
+                        ...session,
+                        relevanceScore: relevanceScore,
+                        commonKeywords: commonKeywords
+                    });
+                }
+            });
+            
+            // 按相关性排序
+            results.sort((a, b) => b.relevanceScore - a.relevanceScore);
+            
+            return results;
+        }
+
+        // 更新统计信息
+        function updateStats() {
+            document.getElementById('longTermCount').textContent = memoryCounts.longTerm;
+            document.getElementById('tempCount').textContent = memoryCounts.temp;
+            document.getElementById('totalKeywords').textContent = memoryCounts.keywords;
+            document.getElementById('totalSessions').textContent = allSessions.length;
+            document.getElementById('currentSession').textContent = currentSession.length;
+            document.getElementById('selectedKeywordsCount').textContent = selectedKeywords.length;
+        }
+
+        // 清空对话
+        function clearChat() {
+            if (confirm('确定要清空当前对话吗？')) {
+                currentSession = [];
+                document.getElementById('chatContainer').innerHTML = `
+                    <div class="message ai-message">
+                        <strong>🤖 AI:</strong> 对话已清空，可以开始新的对话。
+                    </div>
+                `;
+                updateStats();
+            }
+        }
+
+        // 清空所有会话
+        function clearAllSessions() {
+            if (confirm('确定要清空所有会话记录吗？此操作不可恢复！')) {
+                allSessions = [];
+                memoryCounts = { longTerm: 0, temp: 0, keywords: 0 };
+                saveSessionsToLocal();
+                loadSessions();
+                updateStats();
+            }
+        }
+
+        // 保存会话到本地存储
+        function saveSessionsToLocal() {
+            localStorage.setItem('ai_memory_sessions', JSON.stringify(allSessions));
+            localStorage.setItem('ai_memory_counts', JSON.stringify(memoryCounts));
+        }
+
+        // 从本地存储加载会话
+        function loadSessionsFromLocal() {
+            const savedSessions = localStorage.getItem('ai_memory_sessions');
+            const savedCounts = localStorage.getItem('ai_memory_counts');
+            
+            if (savedSessions) {
+                allSessions = JSON.parse(savedSessions);
+            }
+            
+            if (savedCounts) {
+                memoryCounts = JSON.parse(savedCounts);
+            }
+        }
+
+        // 显示消息
+        function showMessage(message, type) {
+            // 这里可以添加消息显示逻辑
+            console.log(`${type}: ${message}`);
+        }
+
+        // 页面加载完成
+        window.onload = function() {
+            loadSessionsFromLocal();
+            updateStats();
+        };
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

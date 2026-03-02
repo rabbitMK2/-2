@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI长期存储系统 - 主页面</title>
+    <style>
+        body { font-family: 'Microsoft YaHei', Arial, sans-serif; margin: 0; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+        .container { max-width: 1600px; margin: 0 auto; background: white; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; }
+        .header h1 { margin: 0; font-size: 2.2em; }
+        .nav-tabs { display: flex; background: #f8f9fa; border-bottom: 1px solid #dee2e6; }
+        .nav-tab { flex: 1; padding: 14px 18px; background: none; border: none; cursor: pointer; font-size: 16px; transition: all 0.3s; }
+        .nav-tab.active { background: white; border-bottom: 3px solid #007bff; color: #007bff; }
+        .nav-tab:hover { background: #e9ecef; }
+        .tab-content { display: none; padding: 24px 30px 30px 30px; min-height: 600px; }
+        .tab-content.active { display: block; }
+        .controls { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 20px 0; }
+        .btn { padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-warning { background: #ffc107; color: #212529; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-info { background: #17a2b8; color: white; }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+        .api-input, .text-input { width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 6px; }
+        .section { background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 14px; margin: 12px 0; }
+        .memory-item { background: white; border: 1px solid #e9ecef; border-radius: 8px; padding: 14px; margin: 10px 0; }
+        .memory-meta { font-size: 12px; color: #666; margin-bottom: 8px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .storage-type { display: inline-block; padding: 3px 10px; border-radius: 20px; font-weight: bold; font-size: 12px; }
+        .storage-long-term { background: #d4edda; color: #155724; }
+        .storage-temp { background: #fff3cd; color: #856404; }
+        .keyword-tag { display: inline-block; background: #e9ecef; color: #495057; padding: 2px 8px; margin: 2px; border-radius: 15px; font-size: 12px; cursor: pointer; }
+        .search-results { max-height: 420px; overflow-y: auto; }
+        details.url-box { margin-top: 6px; }
+        details.url-box summary { cursor: pointer; color: #007bff; }
+        code { background: #f3f3f3; padding: 0 4px; border-radius: 3px; }
+    </style>
+    <script src="enhanced_storage.js"></script>
+    <script src="image_handler.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧠 AI长期存储系统 - 主页面</h1>
+            <div style="opacity:.9">支持：粘贴聊天记录总结、图片URL批量输入、按ID搜索、目录同步</div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('ingest', event)">📝 记录录入</button>
+            <button class="nav-tab" onclick="switchTab('storage', event)">💾 存储管理</button>
+            <button class="nav-tab" onclick="switchTab('search', event)">🔍 搜索</button>
+            <button class="nav-tab" onclick="switchTab('stats', event)">📊 统计</button>
+        </div>
+
+        <!-- 记录录入：粘贴聊天记录 + 图片URL批量输入 -->
+        <div id="ingest-tab" class="tab-content active">
+            <div class="section">
+                <h3>📄 粘贴聊天记录</h3>
+                <textarea id="chatLogInput" class="text-input" rows="10" placeholder="在此粘贴完整聊天记录文本..."></textarea>
+            </div>
+            <div class="section">
+                <h3>🖼️ 图片URL输入</h3>
+                <p>将含多个 https://... 的文本粘贴到下方，系统会按每个 https:// 切分成若干 URL 并逐一存储。</p>
+                <textarea id="imageUrlsInput" class="text-input" rows="5" placeholder="粘贴包含多个 https:// 的长文本..."></textarea>
+            </div>
+            <div class="controls">
+                <label style="display:inline-flex;align-items:center;gap:6px;">
+                    <input type="checkbox" id="forceLong" /> 作为长期记忆
+                </label>
+                <button class="btn btn-primary" onclick="ingestAndSave()">⚙️ 总结并保存</button>
+                <div id="ingestStatus"></div>
+            </div>
+        </div>
+
+        <!-- 存储管理 -->
+        <div id="storage-tab" class="tab-content">
+            <h3>💾 存储管理</h3>
+            
+            <!-- 自动清理状态显示 -->
+            <div id="autoCleanupStatus" class="section" style="background:#e8f5e9;border-color:#4caf50;">
+                <div id="autoCleanupStatusText" style="color:#2e7d32;font-size:14px;">
+                    <span id="autoCleanupIcon">⏳</span> 正在检查自动清理状态...
+                </div>
+            </div>
+            
+            <div class="controls">
+                <select id="cleanupInterval">
+                    <option value="2592000000">一个月</option>
+                    <option value="86400000">24小时</option>
+                    <option value="5000">五秒（测试）</option>
+                </select>
+                <label style="display:inline-flex;align-items:center;gap:6px;">
+                    <input type="checkbox" id="forceCleanup" /> 强制清理
+                </label>
+                <input type="text" id="cleanupIds" class="api-input" placeholder="按ID清理（逗号分隔多个ID）" style="max-width:360px;" />
+                <button class="btn btn-danger" onclick="cleanupTempStorage()">🧹 清理临时存储</button>
+            </div>
+            <div id="storageLong"></div>
+            <div id="storageTemp"></div>
+        </div>
+
+        <!-- 搜索：关键词 + 多ID -->
+        <div id="search-tab" class="tab-content">
+            <h3>🔍 搜索</h3>
+            <div class="section">
+                <h4>按关键词搜索（复用后端关键词搜索）</h4>
+                <input id="kwInput" class="api-input" placeholder="输入关键词，多个用逗号（中英文均可）" />
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="searchByKeywords()">🔎 搜索</button>
+                    <button class="btn btn-warning" onclick="clearSearch()">🧹 清空</button>
+                    <button class="btn btn-info" id="exportAllBtn" onclick="exportAllResults()" disabled>📋 导出全部</button>
+                </div>
+            </div>
+            <div class="section">
+                <h4>按ID搜索（支持多个ID，用中英文逗号分隔）</h4>
+                <input id="idInput" class="api-input" placeholder="例如：123,456，789" />
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="searchByIds()">🆔 搜索ID</button>
+                </div>
+            </div>
+            <div id="searchResults" class="search-results"><p>请输入关键词或ID进行搜索</p></div>
+        </div>
+
+        <!-- 统计 -->
+        <div id="stats-tab" class="tab-content">
+            <h3>📊 系统统计</h3>
+            <div id="statsBox" class="section">加载中...</div>
+        </div>
+    </div>
+
+<script>
+let storageManager = new EnhancedStorageManager();
+const deepseekApiKey = 'sk-db0198a49d524deb855f3ba7232f5217';
+let lastSearchResults = [];
+
+window.onload = async function() {
+    // 恢复清理间隔选择
+    const savedInterval = localStorage.getItem('cleanupInterval');
+    if (savedInterval) {
+        const select = document.getElementById('cleanupInterval');
+        if (select) {
+            select.value = savedInterval;
+        }
+    }
+    
+    // 添加事件监听，当用户改变选择时保存
+    const select = document.getElementById('cleanupInterval');
+    if (select) {
+        select.addEventListener('change', function() {
+            localStorage.setItem('cleanupInterval', this.value);
+        });
+    }
+    
+    // 先加载数据，再执行自动清理
+    try { 
+        await storageManager.loadFromServer(); 
+    } catch (e) { 
+        console.error('加载数据失败:', e); 
+    }
+    
+    // 执行自动清理
+    await autoCleanupOnStartup();
+    
+    // 启动后台任务
+    storageManager.startBackgroundTask();
+    
+    // 渲染界面（自动清理已经调用了 renderStorage 和 renderStats，这里只作为兜底）
+    try {
+        renderStorage();
+        await renderStats();
+    } catch (e) {
+        console.error('渲染界面失败:', e);
+    }
+};
+
+function switchTab(name, ev){
+    document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById(name+'-tab').classList.add('active');
+    if (ev && ev.target) ev.target.classList.add('active');
+    if (name === 'storage') renderStorage();
+    if (name === 'stats') renderStats();
+}
+
+function parseImageUrlsFromText(text){
+    if (!text || !text.includes('https://')) return [];
+    const parts = text.split('https://');
+    const urls = [];
+    for (let i = 1; i < parts.length; i++) {
+        const seg = parts[i].trim();
+        if (!seg) continue;
+        // 截断到下一个空白或换行前的连续URL主体（保守做法：直到空格或换行或制表符）
+        const stopIdx = seg.search(/[\s\u3000]/); // 空白或中文空格
+        const rest = stopIdx >= 0 ? seg.slice(0, stopIdx) : seg;
+        const url = 'https://' + rest.replace(/[\)\]\},;]+$/, '');
+        try { new URL(url); urls.push(url); } catch(_) {}
+    }
+    // 去重
+    return Array.from(new Set(urls));
+}
+
+function extractKeywordsHeuristically(text){
+    // 简单启发：按非字母数字中文进行拆分，长度>=2 的作为候选，去重后取前10个
+    const tokens = (text || '').split(/[^\p{L}\p{N}]+/u).map(s=>s.trim()).filter(s=>s.length>=2);
+    const freq = new Map();
+    for (const t of tokens){ freq.set(t, (freq.get(t)||0)+1); }
+    return Array.from(freq.entries()).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0]);
+}
+
+async function ingestAndSave(){
+    const chatText = (document.getElementById('chatLogInput').value || '').trim();
+    const urlText = (document.getElementById('imageUrlsInput').value || '').trim();
+    const isLong = document.getElementById('forceLong').checked;
+    const status = document.getElementById('ingestStatus');
+    status.innerHTML = '';
+    if (!chatText){ status.innerHTML = '<div style="color:#dc3545">请输入聊天记录</div>'; return; }
+
+    // 调用 DeepSeek 进行总结与关键词提取（失败则回退启发式）
+    let summary = '';
+    let kw = [];
+    try {
+        const res = await summarizeWithDeepSeek(chatText);
+        summary = res.summary;
+        kw = res.keywords;
+    } catch (e) {
+        summary = chatText.length > 400 ? (chatText.slice(0,200) + ' ... ' + chatText.slice(-200)) : chatText;
+        kw = extractKeywordsHeuristically(chatText);
+    }
+    // 图片URL解析
+    const imageUrls = parseImageUrlsFromText(urlText);
+    // 合并关键词与图片URL（按需求，图片URL也作为关键词存入）
+    const keywords = [...kw, ...imageUrls];
+
+    try {
+        const id = await storageManager.addMemory(summary, keywords, imageUrls, isLong, Date.now());
+        status.innerHTML = '<div style="color:#28a745">已保存，ID: '+id+'</div>';
+        await storageManager.loadFromServer();
+        renderStorage();
+        await renderStats();
+        // 清理输入
+        document.getElementById('chatLogInput').value = '';
+        document.getElementById('imageUrlsInput').value = '';
+    } catch (e) {
+        status.innerHTML = '<div style="color:#dc3545">保存失败：'+(e.message||e)+'</div>';
+    }
+}
+
+async function summarizeWithDeepSeek(text){
+    const prompt = `请对以下对话进行总结并提取关键词，并判断更贴近“重要的事”还是“日常生活中的事”：\n\n${text}\n\n请按以下格式回复：\n总结：[对话的详细总结，包括主要话题和重要信息]\n关键词：[用逗号分隔的关键词列表，至少5个关键词]`;
+    const body = {
+        model: 'deepseek-chat',
+        messages: [
+            { role: 'system', content: '你是一个专业的对话总结助手，擅长提取关键信息和判断内容重要性。' },
+            { role: 'user', content: prompt }
+        ],
+        temperature: 0.3,
+        max_tokens: 1000
+    };
+    const resp = await fetch('https://api.deepseek.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${deepseekApiKey}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+    });
+    if (!resp.ok) throw new Error('DeepSeek API 调用失败');
+    const data = await resp.json();
+    const content = data.choices[0].message.content || '';
+    // 解析
+    const lines = content.split('\n');
+    let summary = '';
+    let keywords = [];
+    for (const line of lines){
+        if (line.startsWith('总结：') || line.startsWith('总结:')){
+            summary = line.replace(/^总结[:：]/, '').trim();
+        } else if (line.startsWith('关键词：') || line.startsWith('关键词:')){
+            const raw = line.replace(/^关键词[:：]/,'');
+            keywords = raw.split(/[，,、]/).map(s=>s.trim()).filter(Boolean);
+        }
+    }
+    if (!summary) summary = content.substring(0, 300);
+    if (keywords.length === 0) keywords = extractKeywordsHeuristically(content);
+    return { summary, keywords };
+}
+
+function renderStorage(){
+    const longDiv = document.getElementById('storageLong');
+    const tempDiv = document.getElementById('storageTemp');
+    const long = storageManager.longTermStorage || [];
+    const temp = storageManager.tempStorage || [];
+    longDiv.innerHTML = '<h4>🏆 长期存储（'+long.length+' 条）</h4>' + long.map(renderMemoryItem).join('') || '<p>暂无长期记忆</p>';
+    tempDiv.innerHTML = '<h4>📝 临时存储（'+temp.length+' 条）</h4>' + temp.map(renderMemoryItem).join('') || '<p>暂无临时记忆</p>';
+}
+
+function renderMemoryItem(m){
+    const urls = Array.isArray(m.imageUrls) ? m.imageUrls : [];
+    const urlBox = urls.length ? (
+        `<details class="url-box"><summary>🔗 图片/媒体URL（${urls.length}）</summary>
+           <div style="padding:6px 0 0 0">${urls.map(u=>`<div style="word-break:break-all"><a href="${u}" target="_blank">${u}</a></div>`).join('')}</div>
+         </details>`
+    ) : '';
+    return `
+    <div class="memory-item">
+        <div class="memory-meta">
+            <span class="storage-type ${m.isLongTerm ? 'storage-long-term':'storage-temp'}">${m.isLongTerm ? '长期记忆':'临时记忆'}</span>
+            <span>引用: ${m.referenceCount||0}</span>
+            <span>${new Date(m.createdAt).toLocaleString()}</span>
+            <span>ID: <code>${m.id}</code></span>
+        </div>
+        <div class="memory-content">${escapeHtml(m.content||'')}</div>
+        <div class="memory-keywords">${(m.keywords||[]).map(k=>`<span class="keyword-tag">${escapeHtml(String(k))}</span>`).join('')}</div>
+        ${urlBox}
+        <div class="controls">
+            <button class="btn btn-info" onclick="copyContent(${m.id})">📋 复制</button>
+            <button class="btn btn-danger" onclick="removeMemory(${m.id})">🗑️ 删除</button>
+        </div>
+    </div>`;
+}
+
+function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+
+async function removeMemory(id){
+    if (!confirm('确定删除该记忆吗？')) return;
+    try { await storageManager.deleteMemory(id); await storageManager.loadFromServer(); renderStorage(); await renderStats(); } catch(e){ alert('删除失败'); }
+}
+
+async function copyContent(id){
+    const all = [...(storageManager.longTermStorage||[]), ...(storageManager.tempStorage||[])];
+    const m = all.find(x=>x.id===id);
+    if (!m) return;
+    try { await navigator.clipboard.writeText(m.content||''); alert('已复制'); } catch(e){ alert('复制失败'); }
+}
+
+async function searchByKeywords(){
+    const raw = (document.getElementById('kwInput').value||'').trim();
+    const ks = raw.split(/[，,、]/).map(s=>s.trim()).filter(Boolean);
+    if (ks.length===0){ document.getElementById('searchResults').innerHTML = '<p>请输入关键词</p>'; document.getElementById('exportAllBtn').disabled = true; return; }
+    const results = await storageManager.searchMemories(ks);
+    renderSearchResults(results);
+}
+
+async function searchByIds(){
+    const raw = (document.getElementById('idInput').value||'').trim();
+    const ids = raw.replace(/，/g,',').split(',').map(s=>s.trim()).filter(Boolean);
+    if (ids.length===0){ document.getElementById('searchResults').innerHTML = '<p>请输入ID</p>'; document.getElementById('exportAllBtn').disabled = true; return; }
+    const res = await fetch('http://127.0.0.1:5002/search_by_ids', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ids: ids }) });
+    if (!res.ok){ document.getElementById('searchResults').innerHTML = '<p>搜索失败</p>'; return; }
+    const results = await res.json();
+    renderSearchResults(results);
+}
+
+function clearSearch(){
+    document.getElementById('kwInput').value='';
+    document.getElementById('searchResults').innerHTML = '<p>请输入关键词或ID进行搜索</p>';
+}
+
+function renderSearchResults(results){
+    const box = document.getElementById('searchResults');
+    lastSearchResults = Array.isArray(results) ? results : [];
+    document.getElementById('exportAllBtn').disabled = lastSearchResults.length === 0;
+    if (!Array.isArray(results) || results.length===0){ box.innerHTML = '<p>未找到结果</p>'; return; }
+    box.innerHTML = results.map(r=>{
+        const urls = Array.isArray(r.imageUrls) ? r.imageUrls : [];
+        const urlBox = urls.length ? (
+            `<details class="url-box"><summary>🔗 图片/媒体URL（${urls.length}）</summary>
+               <div style="padding:6px 0 0 0">${urls.map(u=>`<div style=\"word-break:break-all\"><a href=\"${u}\" target=\"_blank\">${u}</a></div>`).join('')}</div>
+             </details>`
+        ) : '';
+        return `
+        <div class="memory-item">
+            <div class="memory-meta">
+                <span class="storage-type ${r.isLongTerm ? 'storage-long-term':'storage-temp'}">${r.isLongTerm ? '长期记忆':'临时记忆'}</span>
+                <span>引用: ${r.referenceCount||0}</span>
+                <span>${new Date(r.createdAt).toLocaleString()}</span>
+                <span>ID: <code>${r.id}</code></span>
+            </div>
+            <div class="memory-content">${escapeHtml(r.content||'')}</div>
+            <div class="memory-keywords">${(r.keywords||[]).map(k=>`<span class=\"keyword-tag\">${escapeHtml(String(k))}</span>`).join('')}</div>
+            ${urlBox}
+        </div>`;
+    }).join('');
+}
+
+async function exportAllResults(){
+    if (!Array.isArray(lastSearchResults) || lastSearchResults.length===0) return;
+    let exportText = '';
+    for (const r of lastSearchResults){
+        const urls = Array.isArray(r.imageUrls) ? r.imageUrls : [];
+        exportText += `${r.id}\n${r.content || ''}\n`;
+        if (urls.length){
+            exportText += urls.join('\n') + '\n';
+        }
+        exportText += '\n';
+    }
+    try {
+        await navigator.clipboard.writeText(exportText);
+    } catch (e) {
+        alert('复制到剪贴板失败');
+    }
+    // 引用计数 + 可能升级
+    for (const r of lastSearchResults){
+        try { await storageManager.referenceMemory(r.id); } catch(e) {}
+    }
+    try { await storageManager.loadFromServer(); } catch(e) {}
+    renderStorage();
+}
+
+// 自动清理（启动时）
+async function autoCleanupOnStartup() {
+    const savedInterval = localStorage.getItem('cleanupInterval');
+    const autoCleanupEnabled = localStorage.getItem('autoCleanupOnStartup') !== 'false';
+    
+    // 更新状态显示
+    const statusEl = document.getElementById('autoCleanupStatusText');
+    const iconEl = document.getElementById('autoCleanupIcon');
+    
+    if (!autoCleanupEnabled) {
+        if (statusEl) {
+            statusEl.innerHTML = '<span>⚪</span> 自动清理已禁用';
+        }
+        console.log('自动清理已禁用');
+        return;
+    }
+    
+    if (!savedInterval) {
+        if (statusEl) {
+            statusEl.innerHTML = '<span>⚪</span> 自动清理未配置（请先选择清理间隔）';
+        }
+        console.log('自动清理未配置间隔');
+        return;
+    }
+    
+    try {
+        console.log('启动时自动执行清理，使用间隔:', savedInterval);
+        if (statusEl) {
+            statusEl.innerHTML = '<span>⏳</span> 正在执行自动清理...';
+            iconEl.textContent = '⏳';
+        }
+        
+        // 获取清理前的记录数
+        const beforeCount = (storageManager.tempStorage || []).length;
+        console.log('清理前临时记忆数量:', beforeCount);
+        
+        // 执行清理
+        const removed = await cleanupTempStorageImpl(savedInterval, false, '', true);
+        
+        console.log('自动清理完成，删除了', removed, '条记录');
+        
+        // 重新加载数据以获取最新的统计信息
+        await storageManager.loadFromServer();
+        renderStorage();
+        await renderStats();
+        
+        // 获取清理后的记录数
+        const afterCount = (storageManager.tempStorage || []).length;
+        console.log('清理后临时记忆数量:', afterCount);
+        
+        // 显示清理结果
+        if (statusEl) {
+            if (removed > 0) {
+                statusEl.innerHTML = `<span>✅</span> 自动清理已完成！删除了 <strong>${removed}</strong> 条临时记忆（清理前：${beforeCount} 条，清理后：${afterCount} 条）`;
+                statusEl.style.color = '#2e7d32';
+            } else {
+                statusEl.innerHTML = `<span>✓</span> 自动清理已完成，无需清理的记忆（当前共有 ${afterCount} 条临时记忆）`;
+                statusEl.style.color = '#666';
+            }
+            iconEl.textContent = '✅';
+        }
+    } catch (e) {
+        console.error('自动清理失败:', e);
+        if (statusEl) {
+            statusEl.innerHTML = `<span>❌</span> 自动清理失败: ${e.message}`;
+            statusEl.style.color = '#d32f2f';
+            iconEl.textContent = '❌';
+        }
+    }
+}
+
+// 清理临时存储（按钮）
+async function cleanupTempStorage(){
+    const select = document.getElementById('cleanupInterval');
+    const selectedMs = parseInt(select.value, 10);
+    
+    // 保存当前选择到localStorage
+    localStorage.setItem('cleanupInterval', select.value);
+    
+    const force = document.getElementById('forceCleanup').checked;
+    const idsRaw = (document.getElementById('cleanupIds').value || '').trim();
+    
+    await cleanupTempStorageImpl(selectedMs, force, idsRaw);
+}
+
+// 清理临时存储的核心实现
+async function cleanupTempStorageImpl(selectedMsStr, force, idsRawStr, silent = false) {
+    // 转换参数
+    const selectedMs = typeof selectedMsStr === 'string' ? parseInt(selectedMsStr, 10) : selectedMsStr;
+    const idsRaw = typeof idsRawStr === 'string' ? idsRawStr : '';
+    
+    // 计算阈值时间：按规则修改年月日时分秒
+    const now = new Date();
+    const threshold = new Date(now.getTime());
+    if (selectedMs === 2592000000) { // 一个月：月份-1
+        threshold.setMonth(threshold.getMonth() - 1);
+    } else if (selectedMs === 86400000) { // 24小时：日-1
+        threshold.setDate(threshold.getDate() - 1);
+    } else if (selectedMs === 5000) { // 五秒：秒-5
+        threshold.setSeconds(threshold.getSeconds() - 5);
+    }
+
+    // 如果填写了按ID清理，则优先按ID删除
+    let explicitIds = [];
+    if (!force && idsRaw) {
+        explicitIds = idsRaw.split(/[，,、]/).map(s=>s.trim()).filter(Boolean).map(s=>Number(s)).filter(n=>!Number.isNaN(n));
+    }
+
+    let toDeleteIds = [];
+    if (explicitIds.length > 0) {
+        toDeleteIds = explicitIds;
+    } else if (force) {
+        // 强制：全删临时区
+        toDeleteIds = (storageManager.tempStorage || []).map(m => m.id);
+    } else {
+        // 本地逐字段比较：按 年/月/日/时/分/秒 顺序
+        const beforeTemp = Array.isArray(storageManager.tempStorage) ? [...storageManager.tempStorage] : [];
+        const cmp = (a, b) => a < b ? -1 : (a > b ? 1 : 0);
+        for (const m of beforeTemp) {
+            const created = new Date(m.createdAt);
+            const parts = [
+                cmp(created.getFullYear(), threshold.getFullYear()),
+                cmp(created.getMonth(), threshold.getMonth()),
+                cmp(created.getDate(), threshold.getDate()),
+                cmp(created.getHours(), threshold.getHours()),
+                cmp(created.getMinutes(), threshold.getMinutes()),
+                cmp(created.getSeconds(), threshold.getSeconds())
+            ];
+            let shouldRemove = false;
+            for (const v of parts) {
+                if (v < 0) { shouldRemove = true; break; }
+                if (v > 0) { shouldRemove = false; break; }
+            }
+            if (shouldRemove) {
+                toDeleteIds.push(m.id);
+            }
+        }
+    }
+
+    // 去重
+    toDeleteIds = Array.from(new Set(toDeleteIds));
+
+    let removed = 0;
+    for (const id of toDeleteIds) {
+        try {
+            await storageManager.deleteMemory(id); // 同步服务端与localStorage，服务端会同步目录.txt
+            removed++;
+        } catch (e) {
+            // 忽略某条失败，继续
+        }
+    }
+
+    try { await storageManager.loadFromServer(); } catch (e) {}
+    renderStorage();
+    
+    // 静默模式下不弹窗
+    if (!silent) {
+        alert(`清理完成，共删除 ${removed} 条临时记忆`);
+    }
+    
+    return removed;
+}
+
+async function renderStats(){
+    try{
+        const s = await storageManager.getStats();
+        document.getElementById('statsBox').innerHTML = `
+            <div><strong>长期记忆</strong>：${s.longTermCount}</div>
+            <div><strong>临时记忆</strong>：${s.tempCount}</div>
+            <div><strong>总关键词</strong>：${s.totalKeywords}</div>
+        `;
+    }catch(e){ document.getElementById('statsBox').innerHTML = '统计不可用'; }
+}
+</script>
+</body>
+</html>
+
+

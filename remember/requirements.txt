@@ -1,0 +1,6 @@
+networkx>=3.0
+flask>=2.0
+flask-cors>=3.0
+requests>=2.25
+pillow>=8.0
+python-dotenv>=0.19

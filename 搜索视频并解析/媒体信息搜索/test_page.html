@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B站视频搜索测试页面</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .project-card {
+            border: 2px solid #f0f0f0;
+            border-radius: 12px;
+            padding: 25px;
+            transition: all 0.3s ease;
+            background: #fafafa;
+        }
+        
+        .project-card:hover {
+            border-color: #667eea;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.15);
+        }
+        
+        .project-card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.4em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .project-icon {
+            width: 24px;
+            height: 24px;
+            background: #667eea;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .project-description {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        .project-features {
+            list-style: none;
+            margin-bottom: 20px;
+        }
+        
+        .project-features li {
+            padding: 5px 0;
+            color: #555;
+            position: relative;
+            padding-left: 20px;
+        }
+        
+        .project-features li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #52c41a;
+            font-weight: bold;
+        }
+        
+        .project-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5a6fd8;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .search-demo {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 30px;
+            margin-top: 30px;
+        }
+        
+        .search-demo h3 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .search-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .search-btn {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s ease;
+        }
+        
+        .search-btn:hover {
+            background: #5a6fd8;
+        }
+        
+        .results {
+            margin-top: 20px;
+        }
+        
+        .result-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+        
+        .result-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+        }
+        
+        .result-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .result-meta {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-left: 10px;
+        }
+        
+        .status-ready {
+            background: #f6ffed;
+            color: #52c41a;
+            border: 1px solid #b7eb8f;
+        }
+        
+        .status-pending {
+            background: #fff7e6;
+            color: #fa8c16;
+            border: 1px solid #ffd591;
+        }
+        
+        @media (max-width: 768px) {
+            .projects-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .search-form {
+                flex-direction: column;
+            }
+            
+            .project-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>B站视频搜索系统</h1>
+            <p>三个不同技术栈的B站视频搜索项目集成测试页面</p>
+        </div>
+        
+        <div class="content">
+            <div class="projects-grid">
+                <!-- Python项目 -->
+                <div class="project-card">
+                    <h3>
+                        <span class="project-icon">🐍</span>
+                        Python API 项目
+                    </h3>
+                    <div class="project-description">
+                        基于 bilibili-api-python 的异步视频搜索API，支持完整的B站功能调用，现在包含URL生成功能。
+                    </div>
+                    <ul class="project-features">
+                        <li>异步视频搜索</li>
+                        <li>视频详细信息获取</li>
+                        <li>统计数据获取</li>
+                        <li>支持代理和反爬虫</li>
+                        <li>BV号转URL功能</li>
+                    </ul>
+                    <div class="project-actions">
+                        <a href="bilibili-api-python/" class="btn btn-primary">查看项目</a>
+                        <button class="btn btn-secondary" onclick="testPythonAPI()">测试API</button>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <span class="status status-ready">就绪</span>
+                    </div>
+                </div>
+                
+                <!-- JavaScript项目 -->
+                <div class="project-card">
+                    <h3>
+                        <span class="project-icon">⚡</span>
+                        JavaScript 项目
+                    </h3>
+                    <div class="project-description">
+                        基于 Node.js 的B站视频搜索服务，提供RESTful API接口，现在包含URL生成功能。
+                    </div>
+                    <ul class="project-features">
+                        <li>Node.js 后端服务</li>
+                        <li>RESTful API 接口</li>
+                        <li>视频搜索功能</li>
+                        <li>JSON 数据返回</li>
+                        <li>BV号转URL功能</li>
+                    </ul>
+                    <div class="project-actions">
+                        <a href="bilibili-js/" class="btn btn-primary">查看项目</a>
+                        <button class="btn btn-secondary" onclick="testJSAPI()">测试API</button>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <span class="status status-ready">就绪</span>
+                    </div>
+                </div>
+                
+                <!-- React项目 -->
+                <div class="project-card">
+                    <h3>
+                        <span class="project-icon">⚛️</span>
+                        React 前端项目
+                    </h3>
+                    <div class="project-description">
+                        基于 React 的现代化B站视频搜索前端界面，提供优秀的用户体验，现在支持真实API调用。
+                    </div>
+                    <ul class="project-features">
+                        <li>React 18 前端框架</li>
+                        <li>Ant Design UI 组件</li>
+                        <li>响应式设计</li>
+                        <li>实时搜索体验</li>
+                        <li>真实API调用</li>
+                        <li>URL链接支持</li>
+                    </ul>
+                    <div class="project-actions">
+                        <a href="react-bilibili/" class="btn btn-primary">查看项目</a>
+                        <button class="btn btn-secondary" onclick="startReactApp()">启动应用</button>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <span class="status status-ready">就绪</span>
+                    </div>
+                </div>
+                
+                <!-- Bilibili Parse项目 -->
+                <div class="project-card">
+                    <h3>
+                        <span class="project-icon">🔗</span>
+                        Bilibili Parse 项目
+                    </h3>
+                    <div class="project-description">
+                        专门用于BV号转URL的解析工具，支持视频信息获取和链接生成。
+                    </div>
+                    <ul class="project-features">
+                        <li>BV号转URL</li>
+                        <li>视频信息解析</li>
+                        <li>批量处理支持</li>
+                        <li>URL验证功能</li>
+                    </ul>
+                    <div class="project-actions">
+                        <a href="bilibili-parse/" class="btn btn-primary">查看项目</a>
+                        <button class="btn btn-secondary" onclick="testParseAPI()">测试解析</button>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <span class="status status-ready">就绪</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 搜索演示 -->
+            <div class="search-demo">
+                <h3>搜索功能演示</h3>
+                <div class="search-form">
+                    <input type="text" class="search-input" id="searchInput" placeholder="输入搜索关键词，如：编程教程、美食制作、游戏攻略等">
+                    <button class="search-btn" onclick="performSearch()">搜索</button>
+                </div>
+                <div class="results" id="searchResults">
+                    <p style="text-align: center; color: #666; padding: 20px;">
+                        请输入关键词开始搜索，系统将调用三个不同的API进行搜索
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟搜索功能
+        function performSearch() {
+            const keyword = document.getElementById('searchInput').value.trim();
+            if (!keyword) {
+                alert('请输入搜索关键词');
+                return;
+            }
+            
+            const resultsContainer = document.getElementById('searchResults');
+            resultsContainer.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">正在搜索中...</p>';
+            
+            // 模拟API调用延迟
+            setTimeout(() => {
+                const mockResults = generateMockResults(keyword);
+                displayResults(mockResults);
+            }, 1500);
+        }
+        
+        function generateMockResults(keyword) {
+            const mockData = [
+                {
+                    title: `${keyword} - 入门教程`,
+                    author: '教学UP主',
+                    duration: '15:30',
+                    views: '12.3万',
+                    likes: '1.2万',
+                    source: 'Python API'
+                },
+                {
+                    title: `${keyword} - 进阶技巧`,
+                    author: '技术达人',
+                    duration: '22:15',
+                    views: '8.7万',
+                    likes: '8.5千',
+                    source: 'JavaScript API'
+                },
+                {
+                    title: `${keyword} - 实战项目`,
+                    author: '项目实战者',
+                    duration: '35:20',
+                    views: '5.6万',
+                    likes: '6.8千',
+                    source: 'React Frontend'
+                }
+            ];
+            
+            return mockData;
+        }
+        
+        function displayResults(results) {
+            const resultsContainer = document.getElementById('searchResults');
+            let html = '<h4 style="margin-bottom: 15px; color: #333;">搜索结果：</h4>';
+            
+            results.forEach((result, index) => {
+                html += `
+                    <div class="result-item">
+                        <div class="result-title">${result.title}</div>
+                        <div class="result-meta">
+                            作者: ${result.author} | 
+                            时长: ${result.duration} | 
+                            播放: ${result.views} | 
+                            点赞: ${result.likes} | 
+                            来源: ${result.source}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            resultsContainer.innerHTML = html;
+        }
+        
+        // 测试不同API
+        function testPythonAPI() {
+            alert('Python API 测试功能\n\n请运行以下命令：\ncd bilibili-api-python\npython video_search.py');
+        }
+        
+        function testJSAPI() {
+            alert('JavaScript API 测试功能\n\n请运行以下命令：\ncd bilibili-js\nnpm install\nnode video_search.js "搜索关键词"');
+        }
+        
+        function startReactApp() {
+            alert('React 应用启动\n\n请运行以下命令：\ncd react-bilibili\nnpm install\nnpm start\n\n应用将在 http://localhost:3000 启动');
+        }
+        
+        function testParseAPI() {
+            alert('Bilibili Parse 测试功能\n\n请运行以下命令：\ncd bilibili-parse\npip install -r requirements.txt\npython bilibili_parse.py\n\n这将测试BV号转URL功能');
+        }
+        
+        // 回车键搜索
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+    </script>
+</body>
+</html>

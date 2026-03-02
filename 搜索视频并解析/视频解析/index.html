@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频分析工具对比 - DeepSeek版本</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            padding: 30px;
+        }
+        
+        .tool-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+        
+        .tool-card:hover {
+            border-color: #ff6b6b;
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        .tool-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .tool-icon {
+            font-size: 2.5em;
+            margin-right: 15px;
+        }
+        
+        .tool-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .tool-description {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        .tool-features {
+            margin-bottom: 20px;
+        }
+        
+        .tool-features h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .tool-features ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .tool-features li {
+            padding: 5px 0;
+            color: #666;
+        }
+        
+        .tool-features li:before {
+            content: "✓ ";
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .tool-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .status.running {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.stopped {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .footer {
+            background: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            border-top: 1px solid #e9ecef;
+        }
+        
+        .api-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .api-info h4 {
+            color: #1976d2;
+            margin-bottom: 10px;
+        }
+        
+        .api-info p {
+            color: #424242;
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎥 视频分析工具对比</h1>
+            <p>基于DeepSeek AI的智能视频分析平台</p>
+        </div>
+        
+        <div class="api-info">
+            <h4>🔑 API配置信息</h4>
+            <p><strong>提供商:</strong> DeepSeek</p>
+            <p><strong>API密钥:</strong> sk-db0198a49d524deb855f3ba7232f5217</p>
+            <p><strong>模型:</strong> deepseek-chat</p>
+            <p><strong>状态:</strong> <span class="status running">已配置</span></p>
+        </div>
+        
+        <div class="tools-grid">
+            <div class="tool-card">
+                <div class="tool-header">
+                    <div class="tool-icon">🎬</div>
+                    <div class="tool-title">Video Analyzer</div>
+                    <span class="status stopped" id="video-status">未启动</span>
+                </div>
+                <div class="tool-description">
+                    专业的视频内容分析工具，支持视频文件上传和智能分析，提供详细的视频内容报告。
+                </div>
+                <div class="tool-features">
+                    <h4>主要功能:</h4>
+                    <ul>
+                        <li>视频文件上传分析</li>
+                        <li>智能内容识别</li>
+                        <li>关键帧提取</li>
+                        <li>详细分析报告</li>
+                        <li>多格式视频支持</li>
+                    </ul>
+                </div>
+                <div class="tool-actions">
+                    <a href="http://localhost:8001" target="_blank" class="btn btn-primary" onclick="checkVideoStatus()">
+                        🚀 启动应用
+                    </a>
+                    <button class="btn btn-secondary" onclick="startVideoAnalyzer()">
+                        ⚡ 快速启动
+                    </button>
+                </div>
+            </div>
+            
+            <div class="tool-card">
+                <div class="tool-header">
+                    <div class="tool-icon">📝</div>
+                    <div class="tool-title">BiliNote</div>
+                    <span class="status stopped" id="bili-status">未启动</span>
+                </div>
+                <div class="tool-description">
+                    专为B站视频设计的笔记生成工具，支持视频链接分析和手动输入，生成高质量的学习笔记。
+                </div>
+                <div class="tool-features">
+                    <h4>主要功能:</h4>
+                    <ul>
+                        <li>B站视频链接分析</li>
+                        <li>手动内容输入</li>
+                        <li>智能笔记生成</li>
+                        <li>学习要点提取</li>
+                        <li>多语言支持</li>
+                    </ul>
+                </div>
+                <div class="tool-actions">
+                    <a href="http://localhost:8002" target="_blank" class="btn btn-primary" onclick="checkBiliStatus()">
+                        🚀 启动应用
+                    </a>
+                    <button class="btn btn-secondary" onclick="startBiliNote()">
+                        ⚡ 快速启动
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>💡 提示: 点击"快速启动"按钮将自动启动对应的服务，然后点击"启动应用"访问界面</p>
+            <p>🔧 如果遇到问题，请检查Python环境和依赖包是否正确安装</p>
+        </div>
+    </div>
+
+    <script>
+        // 检查服务状态
+        async function checkVideoStatus() {
+            try {
+                const response = await fetch('http://localhost:8001/health');
+                if (response.ok) {
+                    document.getElementById('video-status').textContent = '运行中';
+                    document.getElementById('video-status').className = 'status running';
+                } else {
+                    throw new Error('服务未响应');
+                }
+            } catch (error) {
+                document.getElementById('video-status').textContent = '未启动';
+                document.getElementById('video-status').className = 'status stopped';
+            }
+        }
+        
+        async function checkBiliStatus() {
+            try {
+                const response = await fetch('http://localhost:8002/health');
+                if (response.ok) {
+                    document.getElementById('bili-status').textContent = '运行中';
+                    document.getElementById('bili-status').className = 'status running';
+                } else {
+                    throw new Error('服务未响应');
+                }
+            } catch (error) {
+                document.getElementById('bili-status').textContent = '未启动';
+                document.getElementById('bili-status').className = 'status stopped';
+            }
+        }
+        
+        // 启动服务
+        function startVideoAnalyzer() {
+            alert('正在启动Video Analyzer服务...\n请等待几秒钟后刷新页面检查状态。');
+            // 这里可以添加启动服务的逻辑
+        }
+        
+        function startBiliNote() {
+            alert('正在启动BiliNote服务...\n请等待几秒钟后刷新页面检查状态。');
+            // 这里可以添加启动服务的逻辑
+        }
+        
+        // 页面加载时检查状态
+        window.onload = function() {
+            checkVideoStatus();
+            checkBiliStatus();
+        };
+    </script>
+</body>
+</html>

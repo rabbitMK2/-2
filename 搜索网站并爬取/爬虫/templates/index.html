@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crawl4AI 爬虫测试界面</title>
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .status {
+            padding: 15px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .status-item {
+            display: inline-block;
+            margin-right: 20px;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        
+        .status-ok {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .main-content {
+            padding: 30px;
+        }
+        
+        .form-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #4facfe;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .checkbox-item input[type="checkbox"] {
+            width: auto;
+            margin: 0;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 172, 254, 0.3);
+        }
+        
+        .btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4facfe;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .result-item {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .result-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .result-url {
+            color: #666;
+            font-size: 0.9em;
+            word-break: break-all;
+        }
+        
+        .result-status {
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+        
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .result-content {
+            max-height: 300px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+        
+        .result-links,
+        .result-images {
+            margin-top: 15px;
+        }
+        
+        .result-links h4,
+        .result-images h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .link-item,
+        .image-item {
+            display: inline-block;
+            margin: 5px 10px 5px 0;
+            padding: 5px 10px;
+            background: #e9ecef;
+            border-radius: 15px;
+            font-size: 0.8em;
+            text-decoration: none;
+            color: #495057;
+        }
+        
+        .link-item:hover {
+            background: #4facfe;
+            color: white;
+        }
+        
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 10px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+            
+            .checkbox-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🕷️ Crawl4AI 爬虫测试界面</h1>
+            <p>简单易用的网页爬虫工具，支持多页面爬取和内容提取</p>
+        </div>
+        
+        <div class="status">
+            <span class="status-item status-ok">✅ Python 环境正常</span>
+            {% if crawl4ai_available %}
+            <span class="status-item status-ok">✅ Crawl4AI 已安装</span>
+            {% else %}
+            <span class="status-item status-error">❌ Crawl4AI 未安装</span>
+            {% endif %}
+            <span class="status-item status-ok">🌐 服务运行中</span>
+        </div>
+        
+        <div class="main-content">
+            <div class="form-section">
+                <h2>🔧 爬虫配置</h2>
+                <form id="crawlForm">
+                    <div class="form-group">
+                        <label for="url">目标网址 *</label>
+                        <input type="url" id="url" name="url" placeholder="https://example.com" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="max_pages">最大爬取页面数</label>
+                        <select id="max_pages" name="max_pages">
+                            <option value="1">1 页</option>
+                            <option value="5">5 页</option>
+                            <option value="10">10 页</option>
+                            <option value="20">20 页</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="headless">浏览器模式</label>
+                        <select id="headless" name="headless">
+                            <option value="true">无头模式 (推荐)</option>
+                            <option value="false">显示浏览器</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="wait_for">页面等待时间 (秒)</label>
+                        <select id="wait_for" name="wait_for">
+                            <option value="1">1 秒</option>
+                            <option value="2" selected>2 秒</option>
+                            <option value="3">3 秒</option>
+                            <option value="5">5 秒</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>提取选项</label>
+                        <div class="checkbox-group">
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="extract_links" name="extract_links" checked>
+                                <label for="extract_links">提取链接</label>
+                            </div>
+                            <div class="checkbox-item">
+                                <input type="checkbox" id="extract_images" name="extract_images" checked>
+                                <label for="extract_images">提取图片</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn" id="crawlBtn">
+                        🚀 开始爬取
+                    </button>
+                </form>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>正在爬取网页，请稍候...</p>
+            </div>
+            
+            <div class="error-message" id="errorMessage"></div>
+            <div class="success-message" id="successMessage"></div>
+            
+            <div class="results" id="results"></div>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('crawlForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            const errorMessage = document.getElementById('errorMessage');
+            const successMessage = document.getElementById('successMessage');
+            const crawlBtn = document.getElementById('crawlBtn');
+            
+            // 隐藏之前的结果和消息
+            results.style.display = 'none';
+            errorMessage.style.display = 'none';
+            successMessage.style.display = 'none';
+            
+            // 显示加载状态
+            loading.style.display = 'block';
+            crawlBtn.disabled = true;
+            crawlBtn.textContent = '爬取中...';
+            
+            try {
+                const response = await fetch('/crawl', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    successMessage.textContent = data.message;
+                    successMessage.style.display = 'block';
+                    
+                    // 显示结果
+                    displayResults(data.results);
+                } else {
+                    errorMessage.textContent = data.message;
+                    errorMessage.style.display = 'block';
+                }
+            } catch (error) {
+                errorMessage.textContent = '请求失败: ' + error.message;
+                errorMessage.style.display = 'block';
+            } finally {
+                loading.style.display = 'none';
+                crawlBtn.disabled = false;
+                crawlBtn.textContent = '🚀 开始爬取';
+            }
+        });
+        
+        function displayResults(results) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '';
+            
+            results.forEach((result, index) => {
+                const resultItem = document.createElement('div');
+                resultItem.className = 'result-item';
+                
+                const statusClass = result.success ? 'status-success' : 'status-error';
+                const statusText = result.success ? '成功' : '失败';
+                
+                resultItem.innerHTML = `
+                    <div class="result-header">
+                        <div>
+                            <div class="result-title">${result.title}</div>
+                            <div class="result-url">${result.url}</div>
+                        </div>
+                        <span class="result-status ${statusClass}">${statusText}</span>
+                    </div>
+                    
+                    ${result.success ? `
+                        <div class="result-content">${result.markdown}</div>
+                        
+                        ${result.links && result.links.length > 0 ? `
+                            <div class="result-links">
+                                <h4>🔗 发现的链接 (${result.links.length})</h4>
+                                ${result.links.map(link => 
+                                    `<a href="${link.href}" target="_blank" class="link-item">${link.text || link.href}</a>`
+                                ).join('')}
+                            </div>
+                        ` : ''}
+                        
+                        ${result.images && result.images.length > 0 ? `
+                            <div class="result-images">
+                                <h4>🖼️ 发现的图片 (${result.images.length})</h4>
+                                ${result.images.map(img => 
+                                    `<a href="${img.src}" target="_blank" class="image-item">${img.alt || '图片'}</a>`
+                                ).join('')}
+                            </div>
+                        ` : ''}
+                    ` : `
+                        <div class="result-content" style="color: #721c24;">
+                            错误: ${result.error}
+                        </div>
+                    `}
+                `;
+                
+                resultsDiv.appendChild(resultItem);
+            });
+            
+            resultsDiv.style.display = 'block';
+        }
+        
+        // 页面加载时检查状态
+        window.addEventListener('load', async function() {
+            try {
+                const response = await fetch('/health');
+                const data = await response.json();
+                console.log('系统状态:', data);
+            } catch (error) {
+                console.error('状态检查失败:', error);
+            }
+        });
+    </script>
+</body>
+</html>

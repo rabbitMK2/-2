@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI长期存储系统演示</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+        }
+        .header p {
+            margin: 10px 0 0 0;
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        .content {
+            display: flex;
+            min-height: 600px;
+        }
+        .main-area {
+            flex: 2;
+            padding: 30px;
+        }
+        .sidebar {
+            flex: 1;
+            background: #f8f9fa;
+            padding: 30px;
+            border-left: 1px solid #dee2e6;
+        }
+        .chat-container {
+            height: 400px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            margin-bottom: 20px;
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 80%;
+        }
+        .user-message {
+            background: #007bff;
+            color: white;
+            margin-left: auto;
+        }
+        .ai-message {
+            background: white;
+            border: 1px solid #dee2e6;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .feature-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .feature-card h3 {
+            color: #667eea;
+            margin-top: 0;
+        }
+        .stats {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .keyword-tag {
+            display: inline-block;
+            background: #e9ecef;
+            color: #495057;
+            padding: 4px 12px;
+            margin: 2px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+        .status {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #28a745;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧠 AI长期存储系统</h1>
+            <p>基于图数据库的智能记忆管理系统 - 独立演示版本</p>
+        </div>
+        
+        <div class="content">
+            <div class="main-area">
+                <div class="chat-container" id="chatContainer">
+                    <div class="message ai-message">
+                        <strong>🤖 AI:</strong> 欢迎使用AI长期存储系统！这是一个独立演示版本，展示了系统的核心功能。点击下方按钮开始体验。
+                    </div>
+                </div>
+                
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="demoChat()">
+                        💬 演示对话
+                    </button>
+                    <button class="btn btn-success" onclick="demoSearch()">
+                        🔍 演示搜索
+                    </button>
+                    <button class="btn btn-warning" onclick="demoNewSession()">
+                        🆕 新会话
+                    </button>
+                    <button class="btn btn-info" onclick="demoStats()">
+                        📊 统计信息
+                    </button>
+                </div>
+            </div>
+            
+            <div class="sidebar">
+                <div class="status">
+                    <h3>✅ 系统状态</h3>
+                    <p><strong>模式:</strong> 独立演示版本</p>
+                    <p><strong>状态:</strong> 正常运行</p>
+                    <p><strong>数据:</strong> 本地模拟</p>
+                </div>
+                
+                <div class="stats">
+                    <h3>📈 存储统计</h3>
+                    <p>长期记忆: <strong>12</strong> 条</p>
+                    <p>临时记忆: <strong>8</strong> 条</p>
+                    <p>总关键词: <strong>45</strong> 个</p>
+                </div>
+                
+                <div class="feature-card">
+                    <h3>🎯 核心功能</h3>
+                    <ul>
+                        <li>智能对话处理</li>
+                        <li>图数据库存储</li>
+                        <li>关键词自动提取</li>
+                        <li>相关性智能搜索</li>
+                        <li>分层存储管理</li>
+                        <li>自动记忆转移</li>
+                    </ul>
+                </div>
+                
+                <div class="feature-card">
+                    <h3>🏷️ 示例关键词</h3>
+                    <div>
+                        <span class="keyword-tag">Python</span>
+                        <span class="keyword-tag">编程</span>
+                        <span class="keyword-tag">AI</span>
+                        <span class="keyword-tag">学习</span>
+                        <span class="keyword-tag">Flask</span>
+                        <span class="keyword-tag">记忆</span>
+                        <span class="keyword-tag">存储</span>
+                        <span class="keyword-tag">搜索</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 模拟数据
+        const mockMemories = [
+            {
+                content: "今天学习了Python编程，特别是Flask框架的使用。Flask是一个轻量级的Web框架，非常适合快速开发。",
+                keywords: ["Python", "Flask", "编程", "Web框架"],
+                is_long_term: true
+            },
+            {
+                content: "完成了AI长期存储系统的开发，使用NetworkX作为图数据库，实现了智能记忆管理功能。",
+                keywords: ["AI", "长期存储", "NetworkX", "图数据库", "记忆管理"],
+                is_long_term: true
+            },
+            {
+                content: "阅读了关于机器学习的论文，对深度学习有了更深入的理解。",
+                keywords: ["机器学习", "深度学习", "论文", "学习"],
+                is_long_term: false
+            },
+            {
+                content: "今天天气很好，适合出去散步。在公园里看到了很多人在锻炼身体。",
+                keywords: ["天气", "散步", "公园", "锻炼"],
+                is_long_term: false
+            }
+        ];
+
+        const mockResponses = [
+            "我理解您想要学习Python编程。Python是一门非常优秀的编程语言，特别适合初学者。",
+            "Flask框架确实是一个很好的选择，它简单易学，功能强大。",
+            "AI长期存储系统听起来很有趣！图数据库确实很适合处理复杂的关系数据。",
+            "机器学习是一个很有前景的领域，深度学习更是其中的重要分支。",
+            "天气好的时候出去走走确实很舒服，适当的运动对身体很有好处。"
+        ];
+
+        // 添加消息到聊天容器
+        function addMessage(content, type) {
+            const chatContainer = document.getElementById('chatContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}-message`;
+            
+            if (type === 'ai') {
+                messageDiv.innerHTML = `<strong>🤖 AI:</strong> ${content}`;
+            } else {
+                messageDiv.innerHTML = `<strong>👤 用户:</strong> ${content}`;
+            }
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // 演示对话
+        function demoChat() {
+            const userInputs = [
+                "你好，请帮我记住今天学习了Python编程",
+                "我还学习了Flask框架，这很重要",
+                "请记住我的生日是12月25日",
+                "搜索一下关于Python的记忆"
+            ];
+
+            let index = 0;
+            const interval = setInterval(() => {
+                if (index < userInputs.length) {
+                    const userInput = userInputs[index];
+                    addMessage(userInput, 'user');
+                    
+                    // 模拟AI回复
+                    setTimeout(() => {
+                        const aiResponse = mockResponses[index % mockResponses.length];
+                        addMessage(aiResponse, 'ai');
+                    }, 1500);
+                    
+                    index++;
+                } else {
+                    clearInterval(interval);
+                }
+            }, 3000);
+        }
+
+        // 演示搜索
+        function demoSearch() {
+            const searchQueries = ["Python", "编程", "AI", "学习"];
+            let index = 0;
+            
+            const interval = setInterval(() => {
+                if (index < searchQueries.length) {
+                    const query = searchQueries[index];
+                    addMessage(`🔍 搜索: ${query}`, 'user');
+                    
+                    // 模拟搜索结果
+                    setTimeout(() => {
+                        const results = mockMemories.filter(memory => 
+                            memory.keywords.some(keyword => 
+                                keyword.toLowerCase().includes(query.toLowerCase())
+                            )
+                        );
+                        
+                        if (results.length > 0) {
+                            addMessage(`找到 ${results.length} 条相关记忆:`, 'ai');
+                            results.forEach((result, i) => {
+                                setTimeout(() => {
+                                    addMessage(`${i+1}. ${result.content.substring(0, 60)}...`, 'ai');
+                                }, 800 * (i + 1));
+                            });
+                        } else {
+                            addMessage('没有找到相关记忆', 'ai');
+                        }
+                    }, 1500);
+                    
+                    index++;
+                } else {
+                    clearInterval(interval);
+                }
+            }, 4000);
+        }
+
+        // 演示新会话
+        function demoNewSession() {
+            addMessage('🆕 开始新会话', 'user');
+            setTimeout(() => {
+                addMessage('会话已总结并保存到长期存储。新会话开始！', 'ai');
+            }, 1500);
+        }
+
+        // 演示统计
+        function demoStats() {
+            addMessage('📊 查看系统统计', 'user');
+            setTimeout(() => {
+                addMessage('系统统计信息：长期记忆12条，临时记忆8条，总关键词45个，系统运行正常！', 'ai');
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
